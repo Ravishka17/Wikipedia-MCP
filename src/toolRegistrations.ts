@@ -1,18 +1,21 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { GetPromptResult } from '@modelcontextprotocol/sdk/types.js';
+import type { McpServer, GetPromptResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { MCPServer } from './mcp-server.js';
 import { formatToolResult } from './utils.js';
 
 // ── Tool registrations ────────────────────────────────────────────────────────
+// SDK v2: `server.tool(name, shape, cb)` was replaced by
+// `server.registerTool(name, { inputSchema: z.object({...}) }, cb)`.
 
 export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void {
-  mcpServer.tool('search_wikipedia',
+  mcpServer.registerTool('search_wikipedia',
     {
-      query: z.string().max(500),
-      limit: z.number().optional(),
-      language: z.string().optional(),
-      country: z.string().optional()
+      inputSchema: z.object({
+        query: z.string().max(500),
+        limit: z.number().optional(),
+        language: z.string().optional(),
+        country: z.string().optional()
+      })
     },
     async (args) => {
       const result = await mcpHelper.executeTool('search_wikipedia', args);
@@ -20,12 +23,14 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
     }
   );
 
-  mcpServer.tool('get_article',
+  mcpServer.registerTool('get_article',
     {
-      title: z.string().max(300),
-      full: z.boolean().optional(),
-      language: z.string().optional(),
-      country: z.string().optional()
+      inputSchema: z.object({
+        title: z.string().max(300),
+        full: z.boolean().optional(),
+        language: z.string().optional(),
+        country: z.string().optional()
+      })
     },
     async (args) => {
       const result = await mcpHelper.executeTool('get_article', args);
@@ -33,11 +38,13 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
     }
   );
 
-  mcpServer.tool('get_summary',
+  mcpServer.registerTool('get_summary',
     {
-      title: z.string().max(300),
-      language: z.string().optional(),
-      country: z.string().optional()
+      inputSchema: z.object({
+        title: z.string().max(300),
+        language: z.string().optional(),
+        country: z.string().optional()
+      })
     },
     async (args) => {
       const result = await mcpHelper.executeTool('get_summary', args);
@@ -45,11 +52,13 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
     }
   );
 
-  mcpServer.tool('get_sections',
+  mcpServer.registerTool('get_sections',
     {
-      title: z.string().max(300),
-      language: z.string().optional(),
-      country: z.string().optional()
+      inputSchema: z.object({
+        title: z.string().max(300),
+        language: z.string().optional(),
+        country: z.string().optional()
+      })
     },
     async (args) => {
       const result = await mcpHelper.executeTool('get_sections', args);
@@ -57,11 +66,13 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
     }
   );
 
-  mcpServer.tool('get_links',
+  mcpServer.registerTool('get_links',
     {
-      title: z.string().max(300),
-      language: z.string().optional(),
-      country: z.string().optional()
+      inputSchema: z.object({
+        title: z.string().max(300),
+        language: z.string().optional(),
+        country: z.string().optional()
+      })
     },
     async (args) => {
       const result = await mcpHelper.executeTool('get_links', args);
@@ -69,11 +80,13 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
     }
   );
 
-  mcpServer.tool('get_coordinates',
+  mcpServer.registerTool('get_coordinates',
     {
-      title: z.string().max(300),
-      language: z.string().optional(),
-      country: z.string().optional()
+      inputSchema: z.object({
+        title: z.string().max(300),
+        language: z.string().optional(),
+        country: z.string().optional()
+      })
     },
     async (args) => {
       const result = await mcpHelper.executeTool('get_coordinates', args);
@@ -81,12 +94,14 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
     }
   );
 
-  mcpServer.tool('get_related_topics',
+  mcpServer.registerTool('get_related_topics',
     {
-      title: z.string().max(300),
-      limit: z.number().optional(),
-      language: z.string().optional(),
-      country: z.string().optional()
+      inputSchema: z.object({
+        title: z.string().max(300),
+        limit: z.number().optional(),
+        language: z.string().optional(),
+        country: z.string().optional()
+      })
     },
     async (args) => {
       const result = await mcpHelper.executeTool('get_related_topics', args);
@@ -94,13 +109,15 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
     }
   );
 
-  mcpServer.tool('summarize_article_for_query',
+  mcpServer.registerTool('summarize_article_for_query',
     {
-      title: z.string().max(300),
-      query: z.string().max(500),
-      max_length: z.number().optional(),
-      language: z.string().optional(),
-      country: z.string().optional()
+      inputSchema: z.object({
+        title: z.string().max(300),
+        query: z.string().max(500),
+        max_length: z.number().optional(),
+        language: z.string().optional(),
+        country: z.string().optional()
+      })
     },
     async (args) => {
       const result = await mcpHelper.executeTool('summarize_article_for_query', args);
@@ -108,13 +125,15 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
     }
   );
 
-  mcpServer.tool('summarize_article_section',
+  mcpServer.registerTool('summarize_article_section',
     {
-      title: z.string().max(300),
-      section_title: z.string().max(300),
-      max_length: z.number().optional(),
-      language: z.string().optional(),
-      country: z.string().optional()
+      inputSchema: z.object({
+        title: z.string().max(300),
+        section_title: z.string().max(300),
+        max_length: z.number().optional(),
+        language: z.string().optional(),
+        country: z.string().optional()
+      })
     },
     async (args) => {
       const result = await mcpHelper.executeTool('summarize_article_section', args);
@@ -122,13 +141,15 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
     }
   );
 
-  mcpServer.tool('extract_key_facts',
+  mcpServer.registerTool('extract_key_facts',
     {
-      title: z.string().max(300),
-      topic_within_article: z.string().max(300).optional(),
-      count: z.number().optional(),
-      language: z.string().optional(),
-      country: z.string().optional()
+      inputSchema: z.object({
+        title: z.string().max(300),
+        topic_within_article: z.string().max(300).optional(),
+        count: z.number().optional(),
+        language: z.string().optional(),
+        country: z.string().optional()
+      })
     },
     async (args) => {
       const result = await mcpHelper.executeTool('extract_key_facts', args);
@@ -136,10 +157,12 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
     }
   );
 
-  mcpServer.tool('test_wikipedia_connectivity',
+  mcpServer.registerTool('test_wikipedia_connectivity',
     {
-      language: z.string().optional(),
-      country: z.string().optional()
+      inputSchema: z.object({
+        language: z.string().optional(),
+        country: z.string().optional()
+      })
     },
     async (args) => {
       const result = await mcpHelper.executeTool('test_wikipedia_connectivity', args);
@@ -147,10 +170,12 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
     }
   );
 
-  mcpServer.tool('list_supported_countries',
+  mcpServer.registerTool('list_supported_countries',
     {
-      language: z.string().optional(),
-      country: z.string().optional()
+      inputSchema: z.object({
+        language: z.string().optional(),
+        country: z.string().optional()
+      })
     },
     async (args) => {
       const result = await mcpHelper.executeTool('list_supported_countries', args);
@@ -158,14 +183,16 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
     }
   );
 
-  mcpServer.tool('multi_search_wikipedia',
+  mcpServer.registerTool('multi_search_wikipedia',
     {
-      searches: z.array(z.object({
-        query: z.string().max(500),
-        language: z.string().optional(),
-        country: z.string().optional(),
-        limit: z.number().optional()
-      })).min(1).max(20)
+      inputSchema: z.object({
+        searches: z.array(z.object({
+          query: z.string().max(500),
+          language: z.string().optional(),
+          country: z.string().optional(),
+          limit: z.number().optional()
+        })).min(1).max(20)
+      })
     },
     async (args) => {
       const result = await mcpHelper.executeTool('multi_search_wikipedia', args);
@@ -178,6 +205,8 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
 // Registers the three prompts defined in prompts.ts with the SDK McpServer so
 // they are advertised via prompts/list and served via prompts/get over the
 // Streamable HTTP transport, just like tools.
+// SDK v2: `argsSchema` must be a schema object, so the per-argument Zod
+// fields are wrapped with z.object().
 
 export function registerPrompts(mcpServer: McpServer, mcpHelper: MCPServer): void {
   const promptDefs = mcpHelper.getPromptsList();
@@ -194,16 +223,16 @@ export function registerPrompts(mcpServer: McpServer, mcpHelper: MCPServer): voi
       );
     } else {
       // Build a Zod schema from the argument definitions
-      const argsSchema: Record<string, z.ZodString | z.ZodOptional<z.ZodString>> = {};
+      const argsShape: Record<string, z.ZodString | z.ZodOptional<z.ZodString>> = {};
       for (const arg of args) {
-        argsSchema[arg.name] = arg.required
+        argsShape[arg.name] = arg.required
           ? z.string().describe(arg.description ?? arg.name)
           : z.string().optional().describe(arg.description ?? arg.name) as z.ZodOptional<z.ZodString>;
       }
 
       mcpServer.registerPrompt(
         def.name,
-        { description: def.description, argsSchema },
+        { description: def.description, argsSchema: z.object(argsShape) },
         async (promptArgs) =>
           mcpHelper.getPrompt(def.name, promptArgs as Record<string, string>) as GetPromptResult
       );
