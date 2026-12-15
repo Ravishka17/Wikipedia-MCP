@@ -1,6 +1,30 @@
 import axios, { AxiosInstance } from 'axios';
 import { SearchResult, WikipediaArticle, ArticleSection, Coordinates, RelatedTopic } from './types.js';
 
+// ── Snippet cleaning ─────────────────────────────────────────────────────────
+// The Wikipedia search API returns snippets with <span class="searchmatch">
+// tags and HTML entities (&#039; &quot; &amp; ...). These helpers turn that
+// into plain text.
+
+const NAMED_ENTITIES: Record<string, string> = {
+  quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', amp: '&',
+};
+
+function decodeEntities(text: string): string {
+  return text
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
+    // &amp; is decoded last so "&amp;quot;" does not turn into a quote
+    .replace(/&(quot|apos|lt|gt|nbsp|amp);/g, (_, n) => NAMED_ENTITIES[n]);
+}
+
+// Strip tags first, then decode, so a decoded "<" is never mistaken for a tag.
+function cleanSnippet(html: string): string {
+  return decodeEntities((html ?? '').replace(/<[^>]*>/g, ''))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export class WikipediaClient {
   private language: string;
   private baseUrl: string;
@@ -459,12 +483,23 @@ export class WikipediaClient {
   async search(query: string, options: { limit?: number } = {}): Promise<SearchResult[]> {
     if (!query?.trim()) return [];
     const data = await this.makeRequest({
-      action: 'query', list: 'search',
-      srsearch: query, srlimit: options.limit || 10, srsort: 'relevance'
+      action: 'query',
+      list: 'search',
+      srsearch: query,
+      srlimit: options.limit || 10,
+      srprop: 'snippet|size|wordcount|timestamp',
+      srsort: 'relevance',
     });
-    return (data.query?.search ?? []).map((item: any) => ({
-      title: item.title, snippet: item.snippet, pageid: item.pageid,
-      url: `https://${this.language}.wikipedia.org/wiki/${encodeURIComponent(item.title)}`
+    return (data.query?.search ?? []).map((item: any): SearchResult => ({
+      title: item.title,
+      snippet: cleanSnippet(item.snippet),
+      pageid: item.pageid,
+      size: item.size,
+      size_kb: typeof item.size === 'number' ? Math.round(item.size / 1024) : undefined,
+      wordcount: item.wordcount,
+      timestamp: item.timestamp,
+      // Wikipedia-style URL: underscores instead of %20
+      url: `https://${this.language}.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, '_'))}`,
     }));
   }
 
