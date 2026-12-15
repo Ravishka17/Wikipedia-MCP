@@ -321,9 +321,9 @@ MIT License - see LICENSE file for details.
 
 ## Support
 
-- **Issues**: [GitHub Issues](https://github.com/Ravishka17/wikipedia-mcp-vercel/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/Ravishka17/wikipedia-mcp-vercel/discussions)
-- **Documentation**: [Wiki](https://github.com/Ravishka17/wikipedia-mcp-vercel/wiki)
+- **Issues**: [GitHub Issues](https://github.com/Ravishka17/Wikipedia-MCP/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/Ravishka17/Wikipedia-MCP/discussions)
+- **Documentation**: [Wiki](https://github.com/Ravishka17/Wikipedia-MCP/wiki)
 
 ## Comparison with Python Version
 
