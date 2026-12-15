@@ -18,6 +18,12 @@ import {
   type BotConfig,
 } from './handlers.js';
 
+// Single source for the identity the server reports over MCP.
+export const SERVER_NAME = 'wikipedia-mcp-server';
+export const SERVER_VERSION = '2.0.0';
+// MCP protocol revision spoken natively (stateless Streamable HTTP, SDK v2).
+export const PROTOCOL_VERSION = '2026-07-28';
+
 export class MCPServer {
   private wikipediaClient: WikipediaClient;
   private serverName: string;
@@ -35,8 +41,8 @@ export class MCPServer {
     this.wikipediaClient = new WikipediaClient(options);
     this.botUsername = options.botUsername;
     this.botPassword = options.botPassword;
-    this.serverName = 'wikipedia-mcp-server';
-    this.version = '1.0.0';
+    this.serverName = SERVER_NAME;
+    this.version = SERVER_VERSION;
   }
 
   // Get server information for MCP protocol
@@ -45,7 +51,7 @@ export class MCPServer {
       name: this.serverName,
       version: this.version,
       description: 'Wikipedia MCP Server for AI assistants',
-      protocolVersion: '2024-11-05',
+      protocolVersion: PROTOCOL_VERSION,
       tools: getToolsList()
     };
   }
