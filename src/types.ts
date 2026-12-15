@@ -3,6 +3,10 @@ export interface SearchResult {
   snippet: string;
   pageid: number;
   url?: string;
+  size?: number;        // article size in bytes
+  size_kb?: number;
+  wordcount?: number;
+  timestamp?: string;   // ISO 8601, last edit
 }
 
 export interface WikipediaArticle {
