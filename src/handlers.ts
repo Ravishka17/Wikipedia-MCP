@@ -1,8 +1,9 @@
 import { WikipediaClient } from './wikipedia-client.js';
-import { sanitizeTitle, sanitizeQuery } from './sanitize.js';
+import { sanitizeTitle, sanitizeQuery, sanitizeUrl } from './sanitize.js';
 
 // Bot credentials are optional — passed through when creating per-language
-// sub-clients inside handleMultiSearch so authenticated requests still work.
+// sub-clients inside handleMultiSearch / handleGetArticleFromUrl so
+// authenticated requests still work.
 export type BotConfig = { botUsername?: string; botPassword?: string };
 
 export type MCPResult = {
@@ -175,6 +176,58 @@ export async function handleGetArticle(client: WikipediaClient, args: any): Prom
       {
         type: 'text',
         text: JSON.stringify(article, null, 2)
+      }
+    ]
+  };
+}
+
+// Get an article from a Wikipedia URL. The language edition and the title are
+// read from the URL itself. `full` defaults to TRUE here (clean Markdown of the
+// whole article, no summary field); pass full: false for the plain-text extract.
+export async function handleGetArticleFromUrl(
+  defaultClient: WikipediaClient,
+  args: any,
+  botConfig: BotConfig
+): Promise<MCPResult> {
+  const url = sanitizeUrl(args.url);
+  const full = args.full === undefined ? true : Boolean(args.full);
+  const parsed = url ? WikipediaClient.parseWikipediaUrl(url) : null;
+
+  if (!parsed) {
+    return {
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify({
+            url: args.url,
+            exists: false,
+            error: 'Invalid Wikipedia URL. Expected something like https://en.wikipedia.org/wiki/Article_title'
+          }, null, 2)
+        }
+      ]
+    };
+  }
+
+  const client = parsed.language === defaultClient.getLanguage()
+    ? defaultClient
+    : new WikipediaClient({
+        language: parsed.language,
+        enableCache: false,
+        botUsername: botConfig.botUsername,
+        botPassword: botConfig.botPassword,
+      });
+
+  const article = await client.getArticle(parsed.title, { full });
+
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({
+          source_url: url,
+          language: parsed.language,
+          ...article
+        }, null, 2)
       }
     ]
   };
