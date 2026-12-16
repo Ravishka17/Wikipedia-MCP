@@ -2,14 +2,22 @@ import type { McpServer, GetPromptResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { MCPServer } from './mcp-server.js';
 import { formatToolResult } from './utils.js';
+import { getToolsList } from './toolDefinitions.js';
 
 // ── Tool registrations ────────────────────────────────────────────────────────
 // SDK v2: `server.tool(name, shape, cb)` was replaced by
 // `server.registerTool(name, { inputSchema: z.object({...}) }, cb)`.
+// Descriptions come from toolDefinitions.ts (single source of truth) so MCP
+// clients see the usage rules for every tool.
+
+const TOOL_DESCRIPTIONS = new Map<string, string>(
+  getToolsList().map((t) => [t.name, t.description] as [string, string])
+);
 
 export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void {
   mcpServer.registerTool('search_wikipedia',
     {
+      description: TOOL_DESCRIPTIONS.get('search_wikipedia'),
       inputSchema: z.object({
         query: z.string().max(500),
         limit: z.number().optional(),
@@ -25,6 +33,7 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
 
   mcpServer.registerTool('get_article',
     {
+      description: TOOL_DESCRIPTIONS.get('get_article'),
       inputSchema: z.object({
         title: z.string().max(300),
         full: z.boolean().optional(),
@@ -38,8 +47,23 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
     }
   );
 
+  mcpServer.registerTool('get_article_from_url',
+    {
+      description: TOOL_DESCRIPTIONS.get('get_article_from_url'),
+      inputSchema: z.object({
+        url: z.string().max(2000),
+        full: z.boolean().optional()
+      })
+    },
+    async (args) => {
+      const result = await mcpHelper.executeTool('get_article_from_url', args);
+      return formatToolResult(result);
+    }
+  );
+
   mcpServer.registerTool('get_summary',
     {
+      description: TOOL_DESCRIPTIONS.get('get_summary'),
       inputSchema: z.object({
         title: z.string().max(300),
         language: z.string().optional(),
@@ -54,6 +78,7 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
 
   mcpServer.registerTool('get_sections',
     {
+      description: TOOL_DESCRIPTIONS.get('get_sections'),
       inputSchema: z.object({
         title: z.string().max(300),
         language: z.string().optional(),
@@ -68,6 +93,7 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
 
   mcpServer.registerTool('get_links',
     {
+      description: TOOL_DESCRIPTIONS.get('get_links'),
       inputSchema: z.object({
         title: z.string().max(300),
         language: z.string().optional(),
@@ -82,6 +108,7 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
 
   mcpServer.registerTool('get_coordinates',
     {
+      description: TOOL_DESCRIPTIONS.get('get_coordinates'),
       inputSchema: z.object({
         title: z.string().max(300),
         language: z.string().optional(),
@@ -96,6 +123,7 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
 
   mcpServer.registerTool('get_related_topics',
     {
+      description: TOOL_DESCRIPTIONS.get('get_related_topics'),
       inputSchema: z.object({
         title: z.string().max(300),
         limit: z.number().optional(),
@@ -111,6 +139,7 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
 
   mcpServer.registerTool('summarize_article_for_query',
     {
+      description: TOOL_DESCRIPTIONS.get('summarize_article_for_query'),
       inputSchema: z.object({
         title: z.string().max(300),
         query: z.string().max(500),
@@ -127,6 +156,7 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
 
   mcpServer.registerTool('summarize_article_section',
     {
+      description: TOOL_DESCRIPTIONS.get('summarize_article_section'),
       inputSchema: z.object({
         title: z.string().max(300),
         section_title: z.string().max(300),
@@ -143,6 +173,7 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
 
   mcpServer.registerTool('extract_key_facts',
     {
+      description: TOOL_DESCRIPTIONS.get('extract_key_facts'),
       inputSchema: z.object({
         title: z.string().max(300),
         topic_within_article: z.string().max(300).optional(),
@@ -159,6 +190,7 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
 
   mcpServer.registerTool('test_wikipedia_connectivity',
     {
+      description: TOOL_DESCRIPTIONS.get('test_wikipedia_connectivity'),
       inputSchema: z.object({
         language: z.string().optional(),
         country: z.string().optional()
@@ -172,6 +204,7 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
 
   mcpServer.registerTool('list_supported_countries',
     {
+      description: TOOL_DESCRIPTIONS.get('list_supported_countries'),
       inputSchema: z.object({
         language: z.string().optional(),
         country: z.string().optional()
@@ -185,6 +218,7 @@ export function registerTools(mcpServer: McpServer, mcpHelper: MCPServer): void 
 
   mcpServer.registerTool('multi_search_wikipedia',
     {
+      description: TOOL_DESCRIPTIONS.get('multi_search_wikipedia'),
       inputSchema: z.object({
         searches: z.array(z.object({
           query: z.string().max(500),
