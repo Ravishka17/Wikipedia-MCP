@@ -93,7 +93,8 @@ Now search for "${topic}" using the correct short title format — no temporal w
 ## Available Tools
 - **search_wikipedia** — Search for articles by keyword in a single language
 - **multi_search_wikipedia** — Search multiple queries across multiple languages in one parallel call. Use this instead of calling search_wikipedia repeatedly.
-- **get_article** — Retrieve article text. Pass \`full: true\` to get the complete uncompressed wikitext of the entire article. Without it, returns a plain text extract.
+- **get_article** — Retrieve article text by title. Pass \`full: true\` to get the complete article as clean Markdown (all sections, infobox, links, references; no summary field). Without it, returns a plain text extract with a short summary.
+- **get_article_from_url** — Retrieve an article from a Wikipedia URL (e.g. https://en.wikipedia.org/wiki/Mount_Everest). The language and title are read from the URL. Returns the complete article as clean Markdown by default (\`full: true\`); pass \`full: false\` for the plain text extract.
 - **get_summary** — Get only the introductory summary of an article
 - **get_sections** — List the sections of an article
 - **get_links** — Get all internal links within an article
@@ -106,11 +107,13 @@ Now search for "${topic}" using the correct short title format — no temporal w
 - **list_supported_countries** — See all supported language editions and country codes
 
 ## Language Selection
-Every tool accepts optional \`language\` and \`country\` parameters:
+Every title-based tool accepts optional \`language\` and \`country\` parameters:
 - \`language\`: a Wikipedia language code, e.g. "en", "si", "ja", "ar", "zh", "fr"
 - \`country\`: an ISO country code, e.g. "US", "LK", "JP" — automatically mapped to the right language
 
 The server automatically resolves English queries to the correct article in the target language. Always write queries in English regardless of the target language.
+
+get_article_from_url does not need these parameters: the language edition comes from the URL's domain.
 
 ## Query Format — Most Important Rule
 Always use short Wikipedia article title phrases. Never use full questions, sentences, or temporal words.
@@ -147,11 +150,15 @@ multi_search_wikipedia({
 })
 \`\`\`
 
-## When to use get_article with full: true
-By default, get_article returns a plain text extract which may not include every section. Pass \`full: true\` when you need:
+## When to use get_article with full: true (or get_article_from_url)
+By default, get_article returns a plain text extract which may not include every section. Use \`full: true\` when you need:
 - The complete article with every section and subsection
-- Raw wikitext including tables, infoboxes, and references
+- The infobox facts, links (as absolute URLs) and the references list, as clean Markdown
 - Deep research where a partial extract is not sufficient
+
+The full version has no separate summary field — the Markdown already begins with the lead section.
+
+If the user gives you a Wikipedia link, call get_article_from_url with that link instead of searching.
 
 ## Recommended Workflow
 1. Use **search_wikipedia** (or **multi_search_wikipedia** for multiple languages) to find the right article title
@@ -160,9 +167,11 @@ By default, get_article returns a plain text extract which may not include every
 4. Use **summarize_article_for_query** or **summarize_article_section** for targeted information
 5. Use **extract_key_facts** for a concise bullet list
 6. Use **get_article** (with \`full: true\` if needed) when you need the full text
+7. If you already have a URL, go straight to **get_article_from_url**
 
 ## Tips
 - Article titles returned in search results are the exact titles to use in subsequent tool calls
+- Search results also include a ready-to-use \`url\`, which can be passed to get_article_from_url
 - For geographic topics, **get_coordinates** returns lat/lon
 - **get_related_topics** is useful for discovering context around a subject
 - The "simple" language code gives access to Simple English Wikipedia`
@@ -223,7 +232,7 @@ Consider which languages would have strong coverage:
 - Historical topics → use the language of the civilization being studied
 
 **Step 3 — Get full articles if needed**
-Use get_article with \`full: true\` to retrieve the complete uncompressed wikitext when a partial extract is not enough.
+Use get_article with \`full: true\` to retrieve the complete article as clean Markdown when a partial extract is not enough. Each search result includes a \`url\` that you can pass to get_article_from_url.
 
 **Step 4 — Compare and synthesize**
 Note where editions agree, where they differ, and what unique information each adds.`
