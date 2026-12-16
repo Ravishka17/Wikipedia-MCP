@@ -5,6 +5,7 @@ import {
   handleSearchWikipedia,
   handleMultiSearch,
   handleGetArticle,
+  handleGetArticleFromUrl,
   handleGetSummary,
   handleGetSections,
   handleGetLinks,
@@ -96,6 +97,9 @@ export class MCPServer {
           return await handleMultiSearch(this.wikipediaClient, args, botConfig);
         case 'get_article':
           return await handleGetArticle(client, args);
+        case 'get_article_from_url':
+          // Language and title come from the URL, so the default client is only a fallback
+          return await handleGetArticleFromUrl(this.wikipediaClient, args, botConfig);
         case 'get_summary':
           return await handleGetSummary(client, args);
         case 'get_sections':
