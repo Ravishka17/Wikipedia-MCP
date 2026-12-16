@@ -12,8 +12,9 @@ export interface SearchResult {
 export interface WikipediaArticle {
   title: string;
   pageid: number;
+  url?: string;
   summary?: string;
-  text?: string;
+  text?: string;        // plain text, or Markdown when full === true
   sections?: ArticleSection[];
   links?: string[];
   categories?: string[];
