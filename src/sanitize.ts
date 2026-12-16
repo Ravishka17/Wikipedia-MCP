@@ -22,3 +22,14 @@ export function sanitizeInput(value: unknown, maxLength = 500): string {
 
 export function sanitizeTitle(value: unknown): string { return sanitizeInput(value, 300); }
 export function sanitizeQuery(value: unknown): string { return sanitizeInput(value, 500); }
+
+// URLs: only strip null bytes and control characters. The URL is never sent
+// anywhere as-is — WikipediaClient.parseWikipediaUrl() validates the host
+// (must be *.wikipedia.org) and only extracts the language code and title.
+export function sanitizeUrl(value: unknown, maxLength = 2000): string {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/[\x00-\x1f\x7f]/g, '')
+    .trim()
+    .substring(0, maxLength);
+}
