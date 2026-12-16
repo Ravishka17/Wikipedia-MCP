@@ -310,6 +310,47 @@ export class WikipediaClient {
     'zh-tw','zh-hk','zu',
   ]);
 
+  // ── Wikipedia URL → { language, title } ──────────────────────────────────
+  // Accepts:
+  //   https://en.wikipedia.org/wiki/President_of_Sri_Lanka
+  //   https://en.m.wikipedia.org/wiki/President_of_Sri_Lanka#History
+  //   https://si.wikipedia.org/wiki/%E0%B7%81...
+  //   https://en.wikipedia.org/w/index.php?title=President_of_Sri_Lanka
+  // Returns null for anything that is not a *.wikipedia.org article URL.
+  static parseWikipediaUrl(raw: string): { language: string; title: string } | null {
+    let u: URL;
+    try {
+      u = new URL(raw.trim());
+    } catch {
+      return null;
+    }
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+
+    const m = u.hostname.toLowerCase().match(/^([a-z0-9-]+)(?:\.m)?\.wikipedia\.org$/);
+    if (!m) return null;
+    const language = m[1];
+    if (!WikipediaClient.VALID_LANGUAGE_CODES.has(language)) return null;
+
+    let title = '';
+    if (u.pathname.startsWith('/wiki/')) {
+      title = u.pathname.slice('/wiki/'.length);
+    } else {
+      const q = u.searchParams.get('title');
+      if (!q) return null;
+      title = q;
+    }
+
+    try {
+      title = decodeURIComponent(title);
+    } catch {
+      // keep the raw value if it is not valid percent-encoding
+    }
+    title = title.replace(/_/g, ' ').trim();
+    if (!title) return null;
+
+    return { language, title };
+  }
+
   constructor(options: {
     language?: string;
     country?: string;
@@ -556,6 +597,8 @@ export class WikipediaClient {
 
   // Full article as clean Markdown: rendered HTML from action=parse, converted
   // by html-to-markdown.ts (no wikitext templates, no images, absolute links).
+  // Intentionally returns NO `summary` field — the Markdown already starts
+  // with the lead section.
   private async getArticleMarkdown(title: string): Promise<WikipediaArticle> {
     const data = await this.makeRequest({
       action: 'parse',
@@ -580,13 +623,12 @@ export class WikipediaClient {
     if (!parsed?.text) return { title, pageid: 0, exists: false, error: 'Article not found' };
 
     const origin = `https://${this.language}.wikipedia.org`;
-    const { markdown, summary } = wikipediaHtmlToMarkdown(parsed.text, origin);
+    const markdown = wikipediaHtmlToMarkdown(parsed.text, origin);
 
     return {
       title: parsed.title,
       pageid: parsed.pageid,
       url: `${origin}/wiki/${encodeURIComponent(String(parsed.title).replace(/ /g, '_'))}`,
-      summary,
       text: markdown,
       categories: (parsed.categories ?? [])
         .filter((c: any) => !c.hidden)
