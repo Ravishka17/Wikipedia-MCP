@@ -107,27 +107,27 @@ The server automatically resolves each query to the correct article in the speci
         required: ['searches']
       }
     },
-    {
-      name: 'get_article',
-      description: 'Get the content of a Wikipedia article. By default returns a plain text extract. Pass full: true to get the complete uncompressed article including all sections and wikitext markup — use this when the default extract is missing sections or you need the entire article.',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          title: {
-            type: 'string',
-            description: 'The title of the Wikipedia article',
-            maxLength: 300
-          },
-          full: {
-            type: 'boolean',
-            description: 'Set to true to retrieve the complete uncompressed wikitext of the entire article. Default is false which returns a plain text extract.',
-            default: false
-          },
-          ...commonProps
-        },
-        required: ['title']
-      }
+{
+  name: 'get_article',
+  description: 'Get the content of a Wikipedia article as clean plain text. Pass full: true to get the complete article with all sections, formatted with Markdown headings (## History, ### Sub-section). References, templates and markup are removed.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      title: {
+        type: 'string',
+        description: 'The title of the Wikipedia article',
+        maxLength: 300
+      },
+      full: {
+        type: 'boolean',
+        description: 'Set to true to retrieve the complete article with Markdown section headings. Default is false, which returns the plain text extract.',
+        default: false
+      },
+      ...commonProps
     },
+    required: ['title']
+  }
+},
     {
       name: 'get_summary',
       description: 'Get a summary of a Wikipedia article',
