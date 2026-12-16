@@ -1,5 +1,6 @@
 import axios, { AxiosInstance } from 'axios';
 import { SearchResult, WikipediaArticle, ArticleSection, Coordinates, RelatedTopic } from './types.js';
+import { wikipediaHtmlToMarkdown } from './html-to-markdown.js';
 
 // ── Snippet cleaning ─────────────────────────────────────────────────────────
 // The Wikipedia search API returns snippets with <span class="searchmatch">
@@ -23,26 +24,6 @@ function cleanSnippet(html: string): string {
   return decodeEntities((html ?? '').replace(/<[^>]*>/g, ''))
     .replace(/\s+/g, ' ')
     .trim();
-}
-
-// ── Article text formatting ──────────────────────────────────────────────────
-// The TextExtracts API returns plain text with headings written as
-// "== History ==" / "=== Sub ===". For the full-article output these are
-// converted to Markdown headings ("## History" / "### Sub") and extra blank
-// lines are collapsed.
-function formatExtract(extract: string): string {
-  return (extract ?? '')
-    .replace(/^(={2,6})\s*(.+?)\s*\1\s*$/gm, (_, eq: string, title: string) =>
-      `${'#'.repeat(eq.length)} ${title}`)
-    .replace(/[ \t]+$/gm, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-}
-
-// The lead section is everything before the first heading.
-function leadParagraphs(formatted: string, maxLength = 800): string {
-  const lead = formatted.split(/\n(?=#{2,6} )/)[0].trim();
-  return lead.length <= maxLength ? lead : lead.substring(0, maxLength) + '...';
 }
 
 export class WikipediaClient {
@@ -573,35 +554,56 @@ export class WikipediaClient {
     return Promise.all(tasks);
   }
 
+  // Full article as clean Markdown: rendered HTML from action=parse, converted
+  // by html-to-markdown.ts (no wikitext templates, no images, absolute links).
+  private async getArticleMarkdown(title: string): Promise<WikipediaArticle> {
+    const data = await this.makeRequest({
+      action: 'parse',
+      page: title,
+      prop: 'text|categories',
+      redirects: 1,
+      disableeditsection: 1,
+      disablelimitreport: 1,
+      disabletoc: 1,
+      formatversion: 2,
+    });
+
+    if (data.error) {
+      const notFound = data.error.code === 'missingtitle';
+      return {
+        title, pageid: 0, exists: false,
+        error: notFound ? 'Article not found' : (data.error.info || 'Wikipedia API error'),
+      };
+    }
+
+    const parsed = data.parse;
+    if (!parsed?.text) return { title, pageid: 0, exists: false, error: 'Article not found' };
+
+    const origin = `https://${this.language}.wikipedia.org`;
+    const { markdown, summary } = wikipediaHtmlToMarkdown(parsed.text, origin);
+
+    return {
+      title: parsed.title,
+      pageid: parsed.pageid,
+      url: `${origin}/wiki/${encodeURIComponent(String(parsed.title).replace(/ /g, '_'))}`,
+      summary,
+      text: markdown,
+      categories: (parsed.categories ?? [])
+        .filter((c: any) => !c.hidden)
+        .map((c: any) => `Category:${String(c.category).replace(/_/g, ' ')}`),
+      exists: true,
+      full: true,
+    };
+  }
+
   async getArticle(title: string, options: { full?: boolean } = {}): Promise<WikipediaArticle> {
     if (!title?.trim()) return { title, pageid: 0, exists: false, error: 'Invalid title provided' };
     try {
       if (options.full) {
-        // Full article as clean plain text. The TextExtracts API strips
-        // templates, references, infoboxes and markup; headings come back as
-        // "== Heading ==" and are converted to Markdown by formatExtract().
-        const data = await this.makeRequest({
-          action: 'query', prop: 'extracts|info|categories',
-          titles: title, explaintext: true, exsectionformat: 'wiki',
-          inprop: 'url', clshow: '!hidden', cllimit: 'max',
-          redirects: 1, formatversion: 2
-        });
-        if (data.query?.pages) {
-          const page = data.query.pages[0];
-          if (page.missing !== undefined) return { title, pageid: 0, exists: false, error: 'Article not found' };
-          const text = formatExtract(page.extract ?? '');
-          return {
-            title: page.title, pageid: page.pageid,
-            summary: leadParagraphs(text), text, links: [],
-            categories: (page.categories ?? []).map((c: any) => String(c.title).replace(/^[^:]+:/, '')),
-            exists: true, full: true
-          };
-        }
-        return { title, pageid: 0, exists: false, error: 'Article not found' };
+        return await this.getArticleMarkdown(title);
       }
 
-      // Default: plain text extract (headings kept as "== Heading ==" because
-      // summarizeSection() parses them)
+      // Default: plain text extract
       const data = await this.makeRequest({
         action: 'query', prop: 'extracts|info|categories',
         titles: title, exintro: false, explaintext: true,
