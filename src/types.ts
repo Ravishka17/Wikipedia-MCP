@@ -18,6 +18,7 @@ export interface WikipediaArticle {
   links?: string[];
   categories?: string[];
   exists: boolean;
+  full?: boolean;
   error?: string;
 }
 
