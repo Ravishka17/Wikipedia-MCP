@@ -17,9 +17,8 @@ const REMOVE_SELECTORS = [
   '.mw-authority-control', '.sistersitebox', '.side-box', '.gallery',
 ];
 
-// Footnote markers that Turndown escapes, e.g. \[1\] \[a\] \[citation needed\]
-const ESCAPED_MARKER_RE = /\\\[(\d{1,3}|[a-z]|note \d{1,3}|citation needed)\\\]/gi;
-const MARKER_RE = /\[(\d{1,3}|[a-z]|note \d{1,3}|citation needed)\]/gi;
+// Footnote markers that Turndown escapes, e.g. \[1\] \[a\] \[citation needed \]
+const ESCAPED_MARKER_RE = /\\\[(\d{1,3}|[a-z]|note \d{1,3}|citation needed)\s*\\\]/gi;
 
 function escapeHtml(text: string): string {
   return text
@@ -42,10 +41,7 @@ function createTurndown(): TurndownService {
   return td;
 }
 
-export function wikipediaHtmlToMarkdown(
-  html: string,
-  origin: string
-): { markdown: string; summary: string } {
+export function wikipediaHtmlToMarkdown(html: string, origin: string): string {
   // Wrap everything in one <div> so that $root is always a Cheerio<Element>
   // (using $.root() would make it Cheerio<Document> and break the types).
   const $ = cheerio.load(`<div id="wp-root">${html}</div>`, null, false);
@@ -90,41 +86,35 @@ export function wikipediaHtmlToMarkdown(
     $a.removeAttr('rel');
   });
 
-  // 5. Summary: first real paragraph of the lead section, as plain text
-  let summary = '';
-  $root.children('p').each((_, el) => {
-    const text = $(el).text().replace(MARKER_RE, '').replace(/\s+/g, ' ').trim();
-    if (text.length >= 40) { summary = text; return false; }
-    return undefined;
-  });
-  if (summary.length > 500) summary = summary.substring(0, 500) + '...';
-
-  // 6. Infobox: flatten the table into "- **Label**: value" lines
+  // 5. Infobox: flatten the table into "- **Label**: value" lines
   $root.find('table.infobox').each((_, table) => {
     const items: string[] = [];
     $(table).find('tr').each((__, tr) => {
       const $tr = $(tr);
-      const $th = $tr.children('th').first();
-      const $td = $tr.children('td').first();
-      const th = ($th.html() ?? '').trim();
-      const td = ($td.html() ?? '').trim();
-      const thText = $th.text().trim();
-      const tdText = $td.text().trim();
-      if (thText && tdText) items.push(`<li><strong>${th}</strong>: ${td}</li>`);
-      else if (thText) items.push(`<li><strong>${th}</strong></li>`);
-      else if (tdText) items.push(`<li>${td}</li>`);
+      const label = $tr.children('th').first().text().replace(/\s+/g, ' ').trim();
+
+      // Flatten lists inside the value cell (innermost first): <ul><li>a</li><li>b</li></ul> → "a; b"
+      const $td = $tr.children('td').first().clone();
+      $td.find('ul, ol').get().reverse().forEach((list) => {
+        const inner = $(list).children('li').get().map((li) => $(li).html() ?? '').join('; ');
+        $(list).replaceWith(inner);
+      });
+      const value = ($td.html() ?? '').replace(/\s+/g, ' ').trim();
+      const hasValue = $td.text().trim().length > 0;
+
+      if (label && hasValue) items.push(`<li><strong>${escapeHtml(label)}</strong>: ${value}</li>`);
+      else if (label) items.push(`<li><strong>${escapeHtml(label)}</strong></li>`);
+      else if (hasValue) items.push(`<li>${value}</li>`);
     });
     if (items.length) $(table).replaceWith(`<ul>${items.join('')}</ul>`);
     else $(table).remove();
   });
 
-  // 7. Convert
-  const markdown = createTurndown()
+  // 6. Convert
+  return createTurndown()
     .turndown($root.html() ?? '')
     .replace(ESCAPED_MARKER_RE, '[$1]')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-
-  return { markdown, summary };
 }
