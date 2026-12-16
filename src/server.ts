@@ -70,6 +70,7 @@ app.use('*', (req, res) => {
       'DELETE /mcp',
       'GET  /search/:query',
       'GET  /article/:title',
+      'GET  /article-from-url?url=...&full=true',
       'GET  /summary/:title',
       'GET  /sections/:title',
       'GET  /links/:title',
