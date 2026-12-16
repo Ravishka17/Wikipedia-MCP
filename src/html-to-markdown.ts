@@ -21,6 +21,13 @@ const REMOVE_SELECTORS = [
 const ESCAPED_MARKER_RE = /\\\[(\d{1,3}|[a-z]|note \d{1,3}|citation needed)\\\]/gi;
 const MARKER_RE = /\[(\d{1,3}|[a-z]|note \d{1,3}|citation needed)\]/gi;
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 function createTurndown(): TurndownService {
   const td = new TurndownService({
     headingStyle: 'atx',
@@ -39,28 +46,30 @@ export function wikipediaHtmlToMarkdown(
   html: string,
   origin: string
 ): { markdown: string; summary: string } {
-  const $ = cheerio.load(html, null, false);
-  const $root = $('.mw-parser-output').first().length
-    ? $('.mw-parser-output').first()
-    : $.root();
+  // Wrap everything in one <div> so that $root is always a Cheerio<Element>
+  // (using $.root() would make it Cheerio<Document> and break the types).
+  const $ = cheerio.load(`<div id="wp-root">${html}</div>`, null, false);
+  const $wrap = $('#wp-root');
+  const $parser = $wrap.find('.mw-parser-output').first();
+  const $root = $parser.length ? $parser : $wrap;
 
   // 1. Remove noise
   $root.find(REMOVE_SELECTORS.join(',')).remove();
 
   // 2. Footnote markers: <sup class="reference"><a>[1]</a></sup> → plain "[1]"
   $root.find('sup.reference, sup.Inline-Template').each((_, el) => {
-    $(el).replaceWith($(el).text());
+    $(el).replaceWith(escapeHtml($(el).text()));
   });
 
   // 3. Figures: keep the caption text, drop the image
   $root.find('figure').each((_, el) => {
     const caption = $(el).find('figcaption').first().text().replace(/\s+/g, ' ').trim();
-    if (caption) $(el).replaceWith(`<p><em>${caption}</em></p>`);
+    if (caption) $(el).replaceWith(`<p><em>${escapeHtml(caption)}</em></p>`);
     else $(el).remove();
   });
   $root.find('.thumb').each((_, el) => {
     const caption = $(el).find('.thumbcaption').first().text().replace(/\s+/g, ' ').trim();
-    if (caption) $(el).replaceWith(`<p><em>${caption}</em></p>`);
+    if (caption) $(el).replaceWith(`<p><em>${escapeHtml(caption)}</em></p>`);
     else $(el).remove();
   });
   $root.find('img').remove();
