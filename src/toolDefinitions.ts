@@ -107,27 +107,47 @@ The server automatically resolves each query to the correct article in the speci
         required: ['searches']
       }
     },
-{
-  name: 'get_article',
-  description: 'Get the content of a Wikipedia article as clean plain text. Pass full: true to get the complete article with all sections, formatted with Markdown headings (## History, ### Sub-section). References, templates and markup are removed.',
-  inputSchema: {
-    type: 'object',
-    properties: {
-      title: {
-        type: 'string',
-        description: 'The title of the Wikipedia article',
-        maxLength: 300
-      },
-      full: {
-        type: 'boolean',
-        description: 'Set to true to retrieve the complete article with Markdown section headings. Default is false, which returns the plain text extract.',
-        default: false
-      },
-      ...commonProps
+    {
+      name: 'get_article',
+      description: 'Get the content of a Wikipedia article by title. By default returns a plain text extract (with a short summary). Pass full: true to get the complete article as clean Markdown — all sections, the infobox as a list, links with absolute URLs and the references list; no summary field is included, because the Markdown already starts with the lead section. Use full: true when the default extract is missing sections or you need the entire article. If you have a Wikipedia URL instead of a title, use get_article_from_url.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          title: {
+            type: 'string',
+            description: 'The title of the Wikipedia article',
+            maxLength: 300
+          },
+          full: {
+            type: 'boolean',
+            description: 'Set to true to retrieve the complete article as clean Markdown (all sections, infobox, links, references; no summary field). Default is false, which returns a plain text extract.',
+            default: false
+          },
+          ...commonProps
+        },
+        required: ['title']
+      }
     },
-    required: ['title']
-  }
-},
+    {
+      name: 'get_article_from_url',
+      description: 'Get a Wikipedia article from its URL, for example "https://en.wikipedia.org/wiki/President_of_Sri_Lanka". The language edition and the article title are read from the URL (any *.wikipedia.org domain, including mobile links like en.m.wikipedia.org and index.php?title=... links), so no language or country parameter is needed. By default (full: true) returns the complete article as clean Markdown with all sections, infobox, links and references, and no summary field. Pass full: false for the shorter plain text extract.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          url: {
+            type: 'string',
+            description: 'A Wikipedia article URL, e.g. "https://en.wikipedia.org/wiki/Mount_Everest" or "https://si.wikipedia.org/wiki/..."',
+            maxLength: 2000
+          },
+          full: {
+            type: 'boolean',
+            description: 'Defaults to true: the complete article as clean Markdown (no summary field). Set to false for a plain text extract with a short summary.',
+            default: true
+          }
+        },
+        required: ['url']
+      }
+    },
     {
       name: 'get_summary',
       description: 'Get a summary of a Wikipedia article',
