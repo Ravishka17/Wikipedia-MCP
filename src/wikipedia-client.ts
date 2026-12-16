@@ -25,6 +25,26 @@ function cleanSnippet(html: string): string {
     .trim();
 }
 
+// ── Article text formatting ──────────────────────────────────────────────────
+// The TextExtracts API returns plain text with headings written as
+// "== History ==" / "=== Sub ===". For the full-article output these are
+// converted to Markdown headings ("## History" / "### Sub") and extra blank
+// lines are collapsed.
+function formatExtract(extract: string): string {
+  return (extract ?? '')
+    .replace(/^(={2,6})\s*(.+?)\s*\1\s*$/gm, (_, eq: string, title: string) =>
+      `${'#'.repeat(eq.length)} ${title}`)
+    .replace(/[ \t]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+// The lead section is everything before the first heading.
+function leadParagraphs(formatted: string, maxLength = 800): string {
+  const lead = formatted.split(/\n(?=#{2,6} )/)[0].trim();
+  return lead.length <= maxLength ? lead : lead.substring(0, maxLength) + '...';
+}
+
 export class WikipediaClient {
   private language: string;
   private baseUrl: string;
@@ -557,28 +577,31 @@ export class WikipediaClient {
     if (!title?.trim()) return { title, pageid: 0, exists: false, error: 'Invalid title provided' };
     try {
       if (options.full) {
-        // Fetch full uncompressed article via the revisions API
+        // Full article as clean plain text. The TextExtracts API strips
+        // templates, references, infoboxes and markup; headings come back as
+        // "== Heading ==" and are converted to Markdown by formatExtract().
         const data = await this.makeRequest({
-          action: 'query', prop: 'revisions|info|categories',
-          titles: title, rvprop: 'content', rvslots: 'main',
-          rvlimit: 1, inprop: 'url', clshow: '!hidden',
+          action: 'query', prop: 'extracts|info|categories',
+          titles: title, explaintext: true, exsectionformat: 'wiki',
+          inprop: 'url', clshow: '!hidden', cllimit: 'max',
           redirects: 1, formatversion: 2
         });
         if (data.query?.pages) {
           const page = data.query.pages[0];
           if (page.missing !== undefined) return { title, pageid: 0, exists: false, error: 'Article not found' };
-          const wikitext = page.revisions?.[0]?.slots?.main?.content ?? '';
+          const text = formatExtract(page.extract ?? '');
           return {
             title: page.title, pageid: page.pageid,
-            summary: this.extractSummary(wikitext), text: wikitext, links: [],
-            categories: page.categories?.map((c: any) => c.title) ?? [], exists: true,
-            full: true
-          } as any;
+            summary: leadParagraphs(text), text, links: [],
+            categories: (page.categories ?? []).map((c: any) => String(c.title).replace(/^[^:]+:/, '')),
+            exists: true, full: true
+          };
         }
         return { title, pageid: 0, exists: false, error: 'Article not found' };
       }
 
-      // Default: plain text extract
+      // Default: plain text extract (headings kept as "== Heading ==" because
+      // summarizeSection() parses them)
       const data = await this.makeRequest({
         action: 'query', prop: 'extracts|info|categories',
         titles: title, exintro: false, explaintext: true,
