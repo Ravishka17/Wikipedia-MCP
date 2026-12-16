@@ -42,7 +42,7 @@ export function registerRestRoutes(
     }
   });
 
-  // Get article
+  // Get article  (?full=true → complete article as clean Markdown, no summary)
   app.get('/article/:title', async (req, res) => {
     try {
       const title = sanitizeParam(decodeURIComponent(req.params.title), 300);
@@ -50,10 +50,36 @@ export function registerRestRoutes(
         res.status(400).json({ error: 'Invalid title parameter', title: req.params.title, exists: false });
         return;
       }
-      const article = await wikipediaClient.getArticle(title);
+      const full = req.query.full === 'true' || req.query.full === '1';
+      const article = await wikipediaClient.getArticle(title, { full });
       res.json(article);
     } catch (error: any) {
       res.status(500).json({ error: error.message, title: req.params.title, exists: false });
+    }
+  });
+
+  // Get article from a Wikipedia URL  (?url=...&full=true|false, full defaults to true)
+  app.get('/article-from-url', mcpLimiter, async (req, res) => {
+    try {
+      const url = typeof req.query.url === 'string' ? req.query.url : '';
+      if (!url) {
+        res.status(400).json({ error: 'Missing url query parameter', exists: false });
+        return;
+      }
+      const full = !(req.query.full === 'false' || req.query.full === '0');
+      const result = await mcpHelper.executeTool('get_article_from_url', { url, full });
+      if ((result as any).isError) {
+        res.status(500).json(result);
+        return;
+      }
+      const body = JSON.parse(result.content[0].text);
+      if (body.exists === false && typeof body.error === 'string' && body.error.startsWith('Invalid Wikipedia URL')) {
+        res.status(400).json(body);
+        return;
+      }
+      res.json(body);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message, exists: false });
     }
   });
 
